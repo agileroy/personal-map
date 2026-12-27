@@ -662,7 +662,7 @@ export async function startApp(store, { demo = false } = {}) {
     $('stage-hint').textContent = shared.length ? `${plural(shared.length, 'map')} dans le tour, ordre tiré au sort.` : 'Il faut au moins une map partagée.';
     $('stage-live').hidden = !stage;
     if (stage) {
-      $('stage-title').textContent = `Au tour de ${nameOf(stage.speaker)}`;
+      $('stage-title').textContent = maps[stage.speaker] ? `Au tour de ${nameOf(stage.speaker)}` : 'Cette map n\'est plus partagée';
       $('stage-next-name').textContent = stage.next ? `Ensuite : ${nameOf(stage.next)}` : 'Dernière map du tour';
       $('stage-controls').hidden = !room.isHost;
       $('stage-next').textContent = stage.next ? 'Personne suivante' : 'Terminer le tour';

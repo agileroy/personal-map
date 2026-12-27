@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Personal map</title>
+  <meta name="description" content="Personal map en ligne : chacun dessine sa carte (parcours, loisirs, valeurs…) et choisit ce qu'il partage avec son équipe. Chiffré, sans compte, sans publicité.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <script>
+    // Thème appliqué avant l'affichage : choix mémorisé, sinon réglage du système.
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem('personalmap.theme'); } catch (e) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="app.css?v=__VERSION__">
+  <script type="module" src="js/theme.js?v=__VERSION__"></script>
+  <script type="module" src="js/app.js?v=__VERSION__"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" data-go="">
+      <span class="brand-mark" aria-hidden="true" id="brand-mark"><img src="img/favicon.svg" width="30" height="30" alt=""></span>Personal map
+    </a>
+    <div class="topbar-actions">
+      <span class="chip chip-demo" id="demo-chip" hidden>Démo</span>
+      <a class="toolbox-link" href="https://agileroy.github.io/outils/" title="Tous les outils de la boîte à outils"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Boîte à outils</span></a>
+      <a class="toolbox-link feedback-link" href="https://www.linkedin.com/in/leroy-vincent/" target="_blank" rel="noopener" title="Signaler un bug ou partager une idée : écrivez-moi sur LinkedIn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.8A8 8 0 1 1 21 12z"/><path d="M9 10.5h6M9 13.5h4"/></svg><span>Un bug, une idée ?</span></a>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Passer en thème sombre" title="Passer en thème sombre">
+        <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <p class="banner" id="banner" role="status" hidden></p>
+
+  <main>
+    <p class="loading" id="loading">Connexion…</p>
+
+    <!-- Accueil -->
+    <section class="screen" id="screen-home" hidden>
+      <p class="notice" id="home-message" role="status" hidden></p>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-text">
+          <span class="hero-kicker"><span class="hero-dot" aria-hidden="true"></span>Faire connaissance · chiffré · sans compte</span>
+          <h1 class="hero-title" id="hero-title">Qui se cache <em>derrière le collègue&nbsp;?</em></h1>
+          <p class="hero-lede">Chacun remplit quelques branches sur lui, et la carte se dessine toute seule. Vous choisissez ce que vous montrez à chaque équipe, puis on se présente à tour de rôle.</p>
+          <div class="hero-actions"><button type="button" class="button button-primary button-large" id="open-map">Créer ma map</button></div>
+        </div>
+        <div class="map-paper hero-map" id="example" aria-label="Exemple de personal map" role="img"></div>
+      </section>
+
+      <section class="panel" id="teams-panel" aria-labelledby="teams-title" hidden>
+        <h2 id="teams-title">Mes équipes</h2>
+        <ul class="mine-list" id="teams-list"></ul>
+      </section>
+
+      <div class="home-grid">
+        <form class="panel" id="code-form" novalidate>
+          <h2>Rejoindre une équipe</h2>
+          <label class="field">Code donné par l'animateur
+            <input id="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="ABCDE-FGHJK" class="code-input">
+          </label>
+          <button type="submit" class="button button-ghost button-large" id="code-submit">Continuer</button>
+          <p class="hint is-error" id="code-error" role="alert"></p>
+        </form>
+        <form class="panel" id="create-form" novalidate>
+          <h2>Créer une équipe</h2>
+          <label class="field">Nom de l'équipe
+            <input id="create-team" maxlength="60" autocomplete="off" placeholder="Équipe Paiement">
+          </label>
+          <label class="field">Votre prénom
+            <input id="create-name" maxlength="30" autocomplete="given-name">
+          </label>
+          <label class="check"><input type="checkbox" id="create-approval"><span>Valider chaque entrée moi-même</span></label>
+          <button type="submit" class="button button-ghost button-large" id="create-submit">Créer l'équipe</button>
+          <p class="hint is-error" id="create-error" role="alert"></p>
+        </form>
+      </div>
+
+      <section class="panel" id="personal-panel" aria-labelledby="personal-title" hidden>
+        <h2 id="personal-title">Mon lien personnel</h2>
+        <p>Il ouvre votre map et vos équipes sur un autre appareil. <strong>Gardez-le</strong> : sans compte, c'est le seul moyen de retrouver votre map si ce navigateur est effacé. Ne le donnez à personne.</p>
+        <div class="actions">
+          <button type="button" class="button button-ghost" id="personal-copy">Copier mon lien personnel</button>
+          <button type="button" class="button button-ghost" id="personal-qr">Afficher le QR code</button>
+          <button type="button" class="button button-ghost button-danger" id="personal-delete">Tout effacer</button>
+        </div>
+        <div class="qr" id="personal-qr-box" hidden></div>
+      </section>
+
+      <section class="panel privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Ce que deviennent vos données</h2>
+        <ul>
+          <li><strong>Chiffrées sur votre appareil.</strong> L'administrateur du site ne peut lire ni vos maps, ni vos photos, ni vos noms.</li>
+          <li><strong>Visibles de votre équipe seulement.</strong> Il faut le lien ou le code pour entrer. Aucune liste publique, aucune recherche.</li>
+          <li><strong>À vous de choisir.</strong> Aucune branche ni photo n'est obligatoire. Évitez la santé, la religion ou la politique. Un membre peut toujours faire une capture d'écran.</li>
+          <li><strong>Effacées</strong> dès que vous le demandez, ou après 12 mois sans visite.</li>
+        </ul>
+        <p class="muted small">Si vous perdez à la fois ce navigateur et votre lien personnel, personne ne peut récupérer votre map.</p>
+      </section>
+      <p class="credits muted small">Personal Maps est une pratique de <a href="https://management30.com/practice/" target="_blank" rel="noopener">Management 3.0</a>. Outil indépendant, textes et dessins propres à ce site.</p>
+    </section>
+
+    <!-- Ma map -->
+    <section class="screen" id="screen-map" hidden>
+      <header class="host-head">
+        <div><h1>Ma map</h1><p class="hint" id="saved" role="status"></p></div>
+        <div class="host-head-actions">
+          <button type="button" class="button button-ghost" id="export">Enregistrer en image</button>
+          <a class="button button-ghost" href="./" data-go="">Accueil</a>
+        </div>
+      </header>
+      <div class="editor-grid">
+        <div class="editor-form">
+          <section class="panel" aria-label="Au centre">
+            <label class="field">Votre prénom, au centre
+              <input id="map-name" maxlength="30" autocomplete="given-name">
+            </label>
+            <div id="photo-main"></div>
+          </section>
+          <ol class="branches" id="branches"></ol>
+          <section class="panel" aria-labelledby="add-title">
+            <h2 id="add-title">Ajouter une branche</h2>
+            <div class="examples" id="suggestions"></div>
+            <p class="muted small">Écrivez seulement ce que vous raconteriez volontiers à la machine à café. Si d'autres personnes sont visibles sur vos photos, surtout des enfants, demandez leur accord.</p>
+          </section>
+        </div>
+        <div class="editor-side">
+          <div class="map-paper" id="preview"></div>
+          <p class="muted" id="preview-empty">Ajoutez une première branche : la carte se dessine au fur et à mesure.</p>
+          <section class="panel" aria-labelledby="shares-title">
+            <h2 id="shares-title">Partager avec mes équipes</h2>
+            <p class="muted small">Chaque équipe reçoit sa propre copie, avec les branches que vous cochez. Vos modifications n'y arrivent que si vous la mettez à jour.</p>
+            <ul class="mine-list" id="shares"></ul>
+            <p id="shares-empty">Vous n'êtes dans aucune équipe pour l'instant. <a href="./" data-go="">Créer ou rejoindre une équipe</a></p>
+            <p class="muted" id="shares-hint" hidden>Remplissez une branche pour pouvoir partager.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- Entrer dans une équipe -->
+    <section class="screen narrow" id="screen-join" hidden>
+      <form class="panel" id="join-form" novalidate>
+        <p class="eyebrow">Invitation</p>
+        <h1 id="join-team"></h1>
+        <label class="field">Votre prénom
+          <input id="join-name" maxlength="30" autocomplete="given-name">
+        </label>
+        <button type="submit" class="button button-primary button-large" id="join-submit">Rejoindre l'équipe</button>
+        <p class="hint is-error" id="join-error" role="alert"></p>
+        <p class="muted small">Les membres verront votre prénom. Votre map ne sera visible que lorsque vous la partagerez.</p>
+      </form>
+    </section>
+
+    <!-- Équipe -->
+    <section class="screen" id="screen-team" hidden>
+      <header class="host-head">
+        <div><h1 id="team-name"></h1><p class="muted" id="team-meta"></p></div>
+        <div class="host-head-actions">
+          <a class="button button-ghost" href="#ma-map" data-go="ma-map">Ma map</a>
+          <a class="button button-ghost" href="./" data-go="">Accueil</a>
+        </div>
+      </header>
+      <p class="notice" id="team-pending" hidden>Votre demande est envoyée. L'équipe s'ouvrira ici dès que l'animateur l'aura acceptée.</p>
+      <div class="team-body" id="team-body" hidden>
+        <section class="panel stage" id="stage-live" aria-labelledby="stage-title" hidden>
+          <div class="stage-row">
+            <div><h2 id="stage-title"></h2><p class="muted" id="stage-next-name"></p></div>
+            <p class="stage-timer" id="stage-timer" role="timer"></p>
+          </div>
+          <p>Aux autres de poser les questions : quelle branche vous intrigue&nbsp;? quelle histoire se cache derrière&nbsp;?</p>
+          <div class="actions" id="stage-controls">
+            <button type="button" class="button button-primary" id="stage-next">Personne suivante</button>
+            <button type="button" class="button button-ghost" id="stage-stop">Arrêter</button>
+          </div>
+        </section>
+
+        <section class="panel" id="viewer" aria-labelledby="viewer-title" hidden>
+          <div class="panel-head">
+            <h2 id="viewer-title"></h2>
+            <div class="actions">
+              <button type="button" class="button button-ghost button-small" id="viewer-export">Enregistrer en image</button>
+              <button type="button" class="button button-ghost button-small" id="viewer-close">Fermer</button>
+            </div>
+          </div>
+          <div class="map-paper" id="viewer-map"></div>
+        </section>
+
+        <section class="panel" id="pending-panel" aria-labelledby="pending-title" hidden>
+          <h2 id="pending-title">Demandes à valider</h2>
+          <ul class="mine-list" id="pending-list"></ul>
+        </section>
+
+        <section class="panel" aria-labelledby="members-title">
+          <div class="panel-head"><h2 id="members-title">Les maps de l'équipe</h2><button type="button" class="button button-primary" id="team-share">Partager ma map</button></div>
+          <ul class="members" id="members"></ul>
+        </section>
+
+        <div class="host-panel" id="host-panel" hidden>
+          <section class="panel" aria-labelledby="invite-title">
+            <h2 id="invite-title">Inviter</h2>
+            <div class="invite">
+              <div class="qr" id="invite-qr"></div>
+              <div class="invite-text">
+                <p class="muted small">Code de l'équipe</p>
+                <p class="invite-code" id="invite-code"></p>
+                <div class="actions">
+                  <button type="button" class="button button-primary" id="invite-copy">Copier le lien</button>
+                  <button type="button" class="button button-ghost" id="invite-renew">Changer le code</button>
+                </div>
+                <label class="check"><input type="checkbox" id="approval"><span>Valider chaque entrée moi-même</span></label>
+              </div>
+            </div>
+          </section>
+          <section class="panel" id="stage-setup" aria-labelledby="setup-title">
+            <h2 id="setup-title">Mode atelier</h2>
+            <p>La map de chacun s'affiche à tour de rôle chez toute l'équipe, avec un minuteur.</p>
+            <label class="field field-inline">Minutes par personne <input type="number" id="stage-minutes" min="1" max="30" value="5" inputmode="numeric"></label>
+            <button type="button" class="button button-primary" id="stage-start">Lancer le tour</button>
+            <p class="muted small" id="stage-hint"></p>
+          </section>
+        </div>
+        <p class="team-foot"><button type="button" class="link-button is-error" id="team-leave">Quitter l'équipe</button></p>
+      </div>
+      <p class="hint is-error" id="team-error" role="alert"></p>
+    </section>
+  </main>
+
+  <dialog class="dialog" id="share-dialog" aria-labelledby="share-title">
+    <form method="dialog" id="share-form">
+      <h2 id="share-title"></h2>
+      <p class="muted small">Seul ce qui est coché sera visible de l'équipe.</p>
+      <div class="share-list" id="share-list"></div>
+      <p class="hint is-error" id="share-error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="button button-ghost button-danger" id="share-stop">Ne plus partager</button>
+        <button class="button button-ghost" value="cancel">Annuler</button>
+        <button class="button button-primary" value="ok" id="share-ok">Partager</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="zoom" id="zoom-dialog" aria-label="Photo agrandie"><button type="button" class="zoom-button" aria-label="Fermer la photo"><img id="zoom-image" alt=""></button></dialog>
+  <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="dialog-actions">
+        <button class="button button-ghost" value="cancel">Annuler</button>
+        <button class="button button-primary button-danger-solid" value="ok" id="confirm-ok">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

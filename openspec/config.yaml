@@ -1,0 +1,16 @@
+schema: spec-driven
+
+# Project context: constraints an agent cannot infer from the code.
+context: |
+  Rédiger tous les artefacts OpenSpec (proposal, design, specs, tasks) en français.
+  Personal maps (Management 3.0) : faire connaissance en équipe, sans publicité ni compte, dépôt public.
+  Données personnelles : aucun contenu lisible ne doit partir vers la base (ni journal, ni statistique, ni message d'erreur).
+  Aucune liste publique d'équipes, de personnes ou de maps. Photos et branches toujours facultatives.
+  Textes et dessins originaux : ne pas reprendre les supports officiels de Management 3.0.
+  Hébergement : site statique sur GitHub Pages (https://agileroy.github.io/personal-map/).
+  Base : Firebase Realtime Database, projet roti-vleroy partagé (offre gratuite, environ 1 Go pour tous les outils).
+  Les règles sont publiées uniquement depuis le dépôt roti (branche personalmap), puis recopiées dans tests/database.rules.json.
+  Changer la dérivation des clés ou les contextes de chiffrement (crypto.js, map-store.js) rend illisibles les données existantes.
+  Aucun autre service tiers (ni police web, ni CDN, ni traceur, ni publicité). HTTPS (port 443) uniquement.
+  Stack : HTML/CSS/JavaScript vanilla en modules ES, sans framework ni étape de build (dossier site/).
+  Tests : npm test, à faire évoluer avec chaque changement ; la publication est bloquée si un test échoue.

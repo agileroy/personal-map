@@ -1,0 +1,9 @@
+{
+  "name": "personal-map",
+  "private": true,
+  "type": "module",
+  "description": "Personal maps en équipe, chiffrées et réservées à l'équipe",
+  "scripts": {
+    "test": "node --test"
+  }
+}
